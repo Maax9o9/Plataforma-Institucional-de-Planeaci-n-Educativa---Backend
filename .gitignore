@@ -7,6 +7,8 @@ __pycache__/
 var/uploads/
 var/email-previews/
 *.egg-info/
+build/
+dist/
 
 # Respaldo del .env: contiene secretos, nunca debe versionarse
 .env.bak-*
