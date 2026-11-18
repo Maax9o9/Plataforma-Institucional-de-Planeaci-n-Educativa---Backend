@@ -1,0 +1,91 @@
+x-logging: &registro
+  driver: local
+  options:
+    max-size: "10m"
+    max-file: "3"
+
+x-api: &api-comun
+  build:
+    context: .
+    dockerfile: Dockerfile
+  image: planeacion-api:servidor
+  env_file:
+    - .env
+  environment:
+    UPLOAD_DIRECTORY: /app/var/uploads
+    WEB_CONCURRENCY: ${WEB_CONCURRENCY:-2}
+  volumes:
+    - planeacion_uploads:/app/var/uploads
+  logging: *registro
+
+services:
+  postgres:
+    image: postgres:16-alpine
+    container_name: planeacion-postgres
+    restart: unless-stopped
+    stop_grace_period: 60s
+    logging: *registro
+    environment:
+      POSTGRES_DB: ${POSTGRES_DB:-planeacion}
+      POSTGRES_USER: ${POSTGRES_USER:-planeacion}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?POSTGRES_PASSWORD debe configurarse en .env}
+    volumes:
+      - planeacion_postgres_data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER:-planeacion} -d ${POSTGRES_DB:-planeacion}"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+      start_period: 30s
+
+  migraciones:
+    <<: *api-comun
+    container_name: planeacion-migraciones
+    command: ["alembic", "upgrade", "head"]
+    restart: "no"
+    depends_on:
+      postgres:
+        condition: service_healthy
+
+  api:
+    <<: *api-comun
+    container_name: planeacion-api
+    restart: unless-stopped
+    init: true
+    ports:
+      - "127.0.0.1:8102:8000"
+    depends_on:
+      migraciones:
+        condition: service_completed_successfully
+    healthcheck:
+      test:
+        - CMD
+        - python
+        - -c
+        - "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8000/health/ready', timeout=3)"
+      interval: 10s
+      timeout: 5s
+      retries: 12
+      start_period: 20s
+
+  web:
+    build:
+      context: ../planeacion-frontend
+      dockerfile: Dockerfile
+      args:
+        VITE_API_URL: ${VITE_API_URL:-https://pipe-api.it2id.cc/api/v1}
+    image: planeacion-web:servidor
+    container_name: planeacion-web
+    restart: unless-stopped
+    logging: *registro
+    ports:
+      - "127.0.0.1:8101:80"
+    healthcheck:
+      test: ["CMD", "wget", "-q", "-O", "/dev/null", "http://127.0.0.1/sitio-health"]
+      interval: 15s
+      timeout: 5s
+      retries: 3
+
+volumes:
+  planeacion_postgres_data:
+  planeacion_uploads:
