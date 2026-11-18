@@ -47,6 +47,15 @@ services:
       postgres:
         condition: service_healthy
 
+  semilla:
+    <<: *api-comun
+    container_name: planeacion-semilla
+    command: ["python", "-m", "app.scripts.sembrar_entorno"]
+    restart: "no"
+    depends_on:
+      migraciones:
+        condition: service_completed_successfully
+
   api:
     <<: *api-comun
     container_name: planeacion-api
@@ -55,7 +64,7 @@ services:
     ports:
       - "127.0.0.1:8102:8000"
     depends_on:
-      migraciones:
+      semilla:
         condition: service_completed_successfully
     healthcheck:
       test:
