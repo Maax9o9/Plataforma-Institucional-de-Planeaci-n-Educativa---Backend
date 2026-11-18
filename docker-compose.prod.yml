@@ -36,8 +36,6 @@ services:
     logging: *default-logging
     environment:
       UPLOAD_DIRECTORY: /app/var/uploads
-      # Dos procesos por vCPU: uno solo tiene por techo un núcleo y el ingreso
-      # al sistema lo bloquea mientras verifica la contraseña.
       WEB_CONCURRENCY: ${WEB_CONCURRENCY:-2}
     expose:
       - "8000"
