@@ -71,6 +71,15 @@ entrar con `psql`. Las migraciones se aplican solas antes de que la API
 arranque —el servicio `migraciones` corre `alembic upgrade head` y la API
 espera a que termine—.
 
+Al levantarla por primera vez la base queda **lista para usarse**: el servicio
+`semilla` siembra las 28 áreas de la universidad, el Programa Institucional de
+Desarrollo publicado, el ejercicio del año en curso, el POA de cada área con su
+periodo de captura abierto y una cuenta de la Dirección de Planeación para
+entrar. Correrla de nuevo no duplica nada. La cuenta y su contraseña se eligen
+con `SEMILLA_CORREO` y `SEMILLA_CONTRASENA`; sin definirlas se usan
+`planeacion@upchiapas.edu.mx` y una contraseña de desarrollo. La siembra se
+niega a correr con `ENVIRONMENT=production`.
+
 | Mando | Para qué |
 |---|---|
 | `docker compose logs -f api` | Ver lo que hace la API |

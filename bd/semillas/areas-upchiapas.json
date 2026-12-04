@@ -1,0 +1,144 @@
+{
+  "areas": [
+    {
+      "codigo": "DIR-001",
+      "nombre": "Rectoría",
+      "tipo": "administrativa"
+    },
+    {
+      "codigo": "DIR-002",
+      "nombre": "Abogacía General / Unidad de Transparencia",
+      "tipo": "administrativa"
+    },
+    {
+      "codigo": "DIR-003",
+      "nombre": "Coordinación de Promoción y Difusión Universitaria",
+      "tipo": "administrativa"
+    },
+    {
+      "codigo": "DIR-004",
+      "nombre": "Coordinación de Tecnologías de Información",
+      "tipo": "administrativa"
+    },
+    {
+      "codigo": "DIR-005",
+      "nombre": "Unidad de Igualdad de Género",
+      "tipo": "administrativa"
+    },
+    {
+      "codigo": "DIR-006",
+      "nombre": "Secretaría Académica",
+      "tipo": "administrativa"
+    },
+    {
+      "codigo": "DIR-007",
+      "nombre": "Dirección de Vinculación Universitaria",
+      "tipo": "administrativa"
+    },
+    {
+      "codigo": "DIR-008",
+      "nombre": "Dirección de Planeación Educativa",
+      "tipo": "administrativa"
+    },
+    {
+      "codigo": "DIR-009",
+      "nombre": "Dirección de Innovación Educativa, Investigación y Posgrado",
+      "tipo": "administrativa"
+    },
+    {
+      "codigo": "DIR-010",
+      "nombre": "Dirección de Servicios Académicos",
+      "tipo": "administrativa"
+    },
+    {
+      "codigo": "DIR-011",
+      "nombre": "División de Innovación en Tecnologías Avanzadas",
+      "tipo": "administrativa"
+    },
+    {
+      "codigo": "DIR-012",
+      "nombre": "Ingeniería Mecatrónica",
+      "tipo": "programa_educativo"
+    },
+    {
+      "codigo": "DIR-013",
+      "nombre": "Ingeniería en Tecnologías de la Información e Innovación Digital",
+      "tipo": "programa_educativo"
+    },
+    {
+      "codigo": "DIR-014",
+      "nombre": "Ingeniería en Manufactura Avanzada",
+      "tipo": "programa_educativo"
+    },
+    {
+      "codigo": "DIR-015",
+      "nombre": "División de Salud, Alimentos y Administración",
+      "tipo": "administrativa"
+    },
+    {
+      "codigo": "DIR-016",
+      "nombre": "Ingeniería en Alimentos",
+      "tipo": "programa_educativo"
+    },
+    {
+      "codigo": "DIR-017",
+      "nombre": "Ingeniería Biomédica",
+      "tipo": "programa_educativo"
+    },
+    {
+      "codigo": "DIR-018",
+      "nombre": "Licenciatura en Administración",
+      "tipo": "programa_educativo"
+    },
+    {
+      "codigo": "DIR-019",
+      "nombre": "División de Procesos Científicos, Tecnológicos y Sustentables",
+      "tipo": "administrativa"
+    },
+    {
+      "codigo": "DIR-020",
+      "nombre": "Ingeniería Ambiental y Sustentabilidad",
+      "tipo": "programa_educativo"
+    },
+    {
+      "codigo": "DIR-021",
+      "nombre": "Ingeniería en Energía y Desarrollo Sostenible",
+      "tipo": "programa_educativo"
+    },
+    {
+      "codigo": "DIR-022",
+      "nombre": "Ingeniería Petrolera",
+      "tipo": "programa_educativo"
+    },
+    {
+      "codigo": "DIR-023",
+      "nombre": "Ingeniería en Nanotecnología",
+      "tipo": "programa_educativo"
+    },
+    {
+      "codigo": "DIR-024",
+      "nombre": "Secretaría Administrativa",
+      "tipo": "administrativa"
+    },
+    {
+      "codigo": "DIR-025",
+      "nombre": "Dirección de Administración de Personal y Organización",
+      "tipo": "administrativa"
+    },
+    {
+      "codigo": "DIR-026",
+      "nombre": "Dirección de Finanzas y Fideicomisos",
+      "tipo": "administrativa"
+    },
+    {
+      "codigo": "DIR-027",
+      "nombre": "Dirección de Recursos Materiales e Infraestructura",
+      "tipo": "administrativa"
+    },
+    {
+      "codigo": "DIR-028",
+      "nombre": "Dirección de Programación y Presupuesto",
+      "tipo": "administrativa"
+    }
+  ]
+}
