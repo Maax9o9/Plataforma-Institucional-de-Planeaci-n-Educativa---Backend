@@ -143,14 +143,6 @@ async def _accion_del_pide(escenario: Escenario, *, retirada: bool = False) -> i
     return nodo_id
 
 
-async def _unidad_de_medida(escenario: Escenario) -> int:
-    listado = await escenario.client.get(
-        f"{API}/catalogos/unidades-medida", headers=escenario.planeacion
-    )
-    assert listado.status_code == 200, listado.text
-    return listado.json()[0]["id"]
-
-
 async def _consultar(escenario: Escenario, cabeceras: dict[str, str] | None = None, **parametros):
     return await escenario.client.get(
         f"{POA_INST}/areas/{escenario.area_id}",
@@ -293,7 +285,7 @@ async def _actividad_completa(escenario: Escenario, **campos) -> dict:
     cuerpo = {
         "denominacion": "Impartir el taller de titulación",
         "nodo_id": await _accion_del_pide(escenario),
-        "unidad_medida_id": await _unidad_de_medida(escenario),
+        "unidad_medida": "Listas de asistencia",
         "metodo_evaluacion": "Lista de asistencia",
         "meta_anual": "24",
         "programacion": _programacion(DOCE_METAS_QUE_SUMAN_24),
@@ -646,7 +638,7 @@ async def test_lo_que_el_guardado_parcial_no_manda_no_se_borra(escenario):
     despues = corregida.json()
     assert despues["denominacion"] == "Con otra denominación"
     assert despues["nodo_id"] == completa["nodo_id"]
-    assert despues["unidad_medida_id"] == completa["unidad_medida_id"]
+    assert despues["unidad_medida"] == completa["unidad_medida"] == "Listas de asistencia"
     assert despues["metodo_evaluacion"] == completa["metodo_evaluacion"]
     assert despues["meta_anual"] == completa["meta_anual"] == "24"
     assert despues["programacion"] == completa["programacion"]
@@ -664,7 +656,7 @@ async def test_el_nulo_explicito_del_guardado_parcial_si_borra(escenario):
         {
             "version": completa["version"],
             "nodo_id": None,
-            "unidad_medida_id": None,
+            "unidad_medida": None,
             "metodo_evaluacion": None,
             "meta_anual": None,
         },
@@ -673,7 +665,7 @@ async def test_el_nulo_explicito_del_guardado_parcial_si_borra(escenario):
     assert corregida.status_code == 200, corregida.text
     despues = corregida.json()
     assert despues["nodo_id"] is None
-    assert despues["unidad_medida_id"] is None
+    assert despues["unidad_medida"] is None
     assert despues["metodo_evaluacion"] is None
     assert despues["meta_anual"] is None
     assert despues["denominacion"] == completa["denominacion"]
@@ -1090,7 +1082,7 @@ async def test_el_esquema_del_patch_si_publica_el_nulo_donde_el_servidor_lo_acep
         {"version": completa["version"], "nodo_id": None, "meta_anual": None},
     )
 
-    for campo in ("nodo_id", "unidad_medida_id", "metodo_evaluacion", "meta_anual"):
+    for campo in ("nodo_id", "unidad_medida", "metodo_evaluacion", "meta_anual"):
         assert {"type": "null"} in publicado[campo]["anyOf"], campo
     assert con_nulo.status_code == 200, con_nulo.text
     assert con_nulo.json()["nodo_id"] is None
@@ -1259,3 +1251,21 @@ class TestElMontoSolicitadoDeLaActividad:
         registrada = await _actividad_completa(escenario)
 
         assert "el monto solicitado" not in registrada["falta_para_presentar"]
+
+
+async def test_la_unidad_de_medida_se_escribe_y_se_devuelve_como_texto(escenario):
+    completa = await _actividad_completa(escenario, unidad_medida="  Minutas de seguimiento  ")
+
+    assert completa["unidad_medida"] == "Minutas de seguimiento"
+    assert (await _releida(escenario, completa["id"]))["unidad_medida"] == "Minutas de seguimiento"
+
+
+async def test_el_id_de_la_unidad_del_catalogo_ya_no_se_acepta(escenario):
+    corregida = await _corregir(
+        escenario,
+        escenario.actividad_id,
+        {"version": 1, "unidad_medida_id": 1},
+    )
+
+    assert corregida.status_code == 422, corregida.text
+    assert corregida.json()["code"] == "REQUEST_VALIDATION_ERROR"

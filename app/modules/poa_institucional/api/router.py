@@ -154,7 +154,6 @@ async def imprimir_el_poa_del_area(
         request.app.state.poa_area_repository,
         request.app.state.area_repository,
         request.app.state.strategic_tree_repository,
-        request.app.state.unit_of_measure_repository,
         request.app.state.area_leadership,
     ).execute(
         ExportarPoaDelAreaCommand(exercise_id=ejercicio_id, area_id=area_id, year=anio)

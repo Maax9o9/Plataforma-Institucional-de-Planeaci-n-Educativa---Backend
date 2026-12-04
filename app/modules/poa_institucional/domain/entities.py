@@ -29,6 +29,8 @@ MONTO_MAS_ALTO_QUE_CABE = Decimal(10) ** ENTEROS_DEL_MONTO - Decimal(1).scaleb(
 
 NIVEL_DE_LA_ACTIVIDAD = NodeKind.ACCION
 
+LARGO_DE_LA_UNIDAD_DE_MEDIDA = 100
+
 EL_POA_DEL_AREA_NO_SE_PUEDE_ENVIAR = "El POA del área no se puede enviar. "
 
 EL_AREA_NO_EXISTE = "El área no existe. Revise el catálogo de áreas antes de continuar."
@@ -207,7 +209,7 @@ class Activity:
     poa_area_id: int
     node_id: int | None = None
     name: str
-    unit_id: int | None = None
+    unit: str | None = None
     evaluation_method: str | None = None
     annual_target: Decimal | None = None
     requested_amount: Decimal | None = None
@@ -225,10 +227,10 @@ class Activity:
             self.evaluation_method = recortado_sin_invisibles(self.evaluation_method) or None
         if self.evaluation_method is not None and "\0" in self.evaluation_method:
             raise ValidationError("El método de evaluación no admite el carácter nulo.")
+        self._validar_unidad()
         for campo, numero in (
             ("POA del área", self.poa_area_id),
             ("acción del PIDE", self.node_id),
-            ("unidad de medida", self.unit_id),
         ):
             if numero is not None and not cabe_en_el_entero_de_la_base(numero):
                 raise ValidationError(
@@ -243,6 +245,18 @@ class Activity:
                 self.requested_amount, f"El monto solicitado de «{self.name}»"
             )
         self._validar_programacion()
+
+    def _validar_unidad(self) -> None:
+        if self.unit is not None:
+            self.unit = recortado_sin_invisibles(self.unit) or None
+        if self.unit is None:
+            return
+        if "\0" in self.unit:
+            raise ValidationError("La unidad de medida no admite el carácter nulo.")
+        if len(self.unit) > LARGO_DE_LA_UNIDAD_DE_MEDIDA:
+            raise ValidationError(
+                f"La unidad de medida admite hasta {LARGO_DE_LA_UNIDAD_DE_MEDIDA} caracteres."
+            )
 
     def _validar_programacion(self) -> None:
         if not self.monthly:
@@ -340,7 +354,7 @@ def whats_missing_to_submit(activity: Activity) -> list[str]:
     faltas: list[str] = []
     if activity.node_id is None:
         faltas.append("la acción del PIDE a la que responde")
-    if activity.unit_id is None:
+    if activity.unit is None:
         faltas.append("la unidad de medida")
     if not recortado_sin_invisibles(activity.evaluation_method or ""):
         faltas.append("el método de evaluación")

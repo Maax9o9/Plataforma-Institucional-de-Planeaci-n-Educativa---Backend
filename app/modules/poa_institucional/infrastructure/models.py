@@ -64,7 +64,7 @@ class PoaActivityModel(Base):
     poa_area_id: Mapped[int] = mapped_column(Integer, nullable=False)
     nodo_id: Mapped[int | None] = mapped_column(Integer)
     denominacion: Mapped[str] = mapped_column(Text, nullable=False)
-    unidad_medida_id: Mapped[int | None] = mapped_column(Integer)
+    unidad_medida: Mapped[str | None] = mapped_column(String(100))
     metodo_evaluacion: Mapped[str | None] = mapped_column(Text)
     meta_anual: Mapped[Decimal | None] = mapped_column(PRECISION_DE_LA_META)
     monto_solicitado: Mapped[Decimal | None] = mapped_column(PRECISION_DEL_MONTO)

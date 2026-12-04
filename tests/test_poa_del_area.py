@@ -52,6 +52,7 @@ from app.modules.poa_institucional.domain.entities import (
     EL_AREA_NO_EXISTE,
     EL_AREA_YA_TIENE_SU_POA,
     EL_POA_DEL_AREA_NO_EXISTE,
+    LARGO_DE_LA_UNIDAD_DE_MEDIDA,
     MESES_DEL_EJERCICIO,
     META_MAS_ALTA_QUE_CABE,
     Activity,
@@ -142,7 +143,6 @@ class Tablero:
     areas: AreaRepository
     nuevo_ejercicio: Callable[[], Awaitable[int]]
     nueva_area: Callable[[], Awaitable[int]]
-    nueva_unidad: Callable[[], Awaitable[int]]
     nueva_version: Callable[[], Awaitable[int]]
     dar_responsable: Callable[[int], Awaitable[None]]
     nuevo_usuario: Callable[..., Awaitable[int]]
@@ -171,7 +171,6 @@ class Tablero:
 
 
 def _tablero_en_memoria() -> Tablero:
-    unidades = count(1)
     versiones = count(1)
     anios = count(2000)
 
@@ -215,7 +214,6 @@ def _tablero_en_memoria() -> Tablero:
         areas=areas,
         nuevo_ejercicio=nuevo_ejercicio,
         nueva_area=nueva_area,
-        nueva_unidad=lambda: siguiente(unidades),
         nueva_version=lambda: siguiente(versiones),
         dar_responsable=dar_responsable,
         nuevo_usuario=nuevo_usuario,
@@ -279,15 +277,6 @@ async def _tablero_en_postgresql():
                     codigo=f"PRUEBA-{uuid4().hex[:8]}",
                 )
 
-            async def nueva_unidad() -> int:
-                return await _insertar(
-                    conexion,
-                    "unidades_medida",
-                    clave=f"prueba-{uuid4().hex[:20]}",
-                    nombre="Unidad de prueba",
-                    plural="Unidades de prueba",
-                )
-
             async def nueva_version() -> int:
                 instrumento = await _insertar(
                     conexion, "instrumentos", nombre=f"Instrumento de prueba {uuid4().hex[:20]}"
@@ -326,7 +315,6 @@ async def _tablero_en_postgresql():
                     areas=SqlAlchemyAreaRepository(fabrica),
                     nuevo_ejercicio=nuevo_ejercicio,
                     nueva_area=nueva_area,
-                    nueva_unidad=nueva_unidad,
                     nueva_version=nueva_version,
                     dar_responsable=dar_responsable,
                     conexion=conexion,
@@ -405,7 +393,7 @@ async def _actividad_completa(
             poa_area_id=poa_area.id,
             name=nombre,
             node_id=nodo_id if nodo_id is not None else await _nodo_raiz(tablero),
-            unit_id=await tablero.nueva_unidad(),
+            unit="Listas de asistencia",
             evaluation_method="Listas de asistencia",
             annual_target=meta_anual,
             monthly=_programacion(metas, sin_incluir=sin_incluir),
@@ -425,7 +413,7 @@ async def test_un_borrador_incompleto_se_guarda_con_solo_su_denominacion(tablero
     )
 
     leida = await tablero.repo.get_activity(guardada.id)
-    assert (leida.node_id, leida.unit_id, leida.evaluation_method, leida.annual_target) == (
+    assert (leida.node_id, leida.unit, leida.evaluation_method, leida.annual_target) == (
         None,
         None,
         None,
@@ -903,7 +891,7 @@ async def test_lo_que_el_guardado_parcial_no_manda_no_se_borra(tablero):
     guardada = await tablero.repo.get_activity(actividad.id)
     assert guardada.name == "Sólo le cambié el nombre"
     assert guardada.node_id == actividad.node_id
-    assert guardada.unit_id == actividad.unit_id
+    assert guardada.unit == actividad.unit
     assert guardada.evaluation_method == actividad.evaluation_method
     assert guardada.annual_target == actividad.annual_target
     assert [mes.target for mes in guardada.months()] == list(DOCE_METAS_DESIGUALES_QUE_SUMAN_24)
@@ -1088,7 +1076,7 @@ async def test_se_presenta_cuando_cada_actividad_activa_esta_completa(tablero):
     ("campo", "esperado"),
     [
         ("node_id", "la acción del PIDE"),
-        ("unit_id", "la unidad de medida"),
+        ("unit", "la unidad de medida"),
         ("evaluation_method", "el método de evaluación"),
         ("annual_target", "la meta anual"),
     ],
@@ -1122,7 +1110,7 @@ async def test_presentar_exige_los_doce_meses_de_cada_actividad(tablero):
             poa_area_id=poa_area.id,
             name="Sin programar nada",
             node_id=await _nodo_raiz(tablero),
-            unit_id=await tablero.nueva_unidad(),
+            unit="Listas de asistencia",
             evaluation_method="Listas de asistencia",
             annual_target=Decimal(24),
         )
@@ -1142,7 +1130,7 @@ async def test_la_negativa_dice_que_actividad_y_que_le_falta(tablero):
             poa_area_id=poa_area.id,
             activity_id=incompleta.id,
             version=incompleta.version,
-            unit_id=None,
+            unit=None,
             evaluation_method=None,
         )
     )
@@ -1404,14 +1392,50 @@ async def test_un_area_tiene_un_solo_poa_por_ejercicio(tablero):
         )
 
 
-async def test_una_unidad_de_medida_que_no_existe_no_se_guarda(tablero_postgresql):
-    poa_area = await _poa_area(tablero_postgresql)
+async def test_la_unidad_de_medida_se_guarda_tal_como_se_escribio_sin_espacios_de_sobra(
+    tablero,
+):
+    poa_area = await _poa_area(tablero)
 
-    with pytest.raises(ValidationError, match="unidad de medida no existe"):
-        await tablero_postgresql.guardar().execute(
+    guardada = await tablero.guardar().execute(
+        SaveActivityCommand(
+            poa_area_id=poa_area.id, name="Con unidad escrita", unit="  Minutas de seguimiento  "
+        )
+    )
+
+    assert (await tablero.repo.get_activity(guardada.id)).unit == "Minutas de seguimiento"
+
+
+@pytest.mark.parametrize("escrita", ["", "   ", "\u200b"])
+async def test_una_unidad_de_medida_en_blanco_cuenta_como_no_escrita(tablero, escrita):
+    poa_area = await _poa_area(tablero)
+
+    guardada = await tablero.guardar().execute(
+        SaveActivityCommand(poa_area_id=poa_area.id, name="Con unidad en blanco", unit=escrita)
+    )
+
+    assert (await tablero.repo.get_activity(guardada.id)).unit is None
+
+
+async def test_una_unidad_de_medida_demasiado_larga_no_se_guarda(tablero):
+    poa_area = await _poa_area(tablero)
+
+    with pytest.raises(ValidationError, match="unidad de medida admite hasta"):
+        await tablero.guardar().execute(
             SaveActivityCommand(
-                poa_area_id=poa_area.id, name="Con unidad inventada", unit_id=INEXISTENTE
+                poa_area_id=poa_area.id,
+                name="Con unidad larguísima",
+                unit="x" * (LARGO_DE_LA_UNIDAD_DE_MEDIDA + 1),
             )
+        )
+
+
+async def test_una_unidad_de_medida_con_el_caracter_nulo_no_se_guarda(tablero):
+    poa_area = await _poa_area(tablero)
+
+    with pytest.raises(ValidationError, match="unidad de medida no admite el carácter nulo"):
+        await tablero.guardar().execute(
+            SaveActivityCommand(poa_area_id=poa_area.id, name="Con nulo", unit="Mi\0nutas")
         )
 
 

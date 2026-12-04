@@ -73,7 +73,6 @@ def armar_el_poa_para_imprimir(
     presentado: bool,
     actividades: Sequence[Activity],
     nodos: Sequence[StrategicNode],
-    unidades: Mapping[int, tuple[str, str]],
 ) -> PoaParaImprimir:
     por_id = {nodo.id: nodo for nodo in nodos}
     vigentes = [una for una in actividades if una.is_active]
@@ -82,7 +81,7 @@ def armar_el_poa_para_imprimir(
         agrupadas.setdefault(una.node_id if una.node_id in por_id else None, []).append(una)
 
     bloques = [
-        _bloque(accion_id, suyas, por_id, unidades)
+        _bloque(accion_id, suyas, por_id)
         for accion_id, suyas in sorted(agrupadas.items(), key=lambda par: _orden(par[0], por_id))
     ]
     return PoaParaImprimir(
@@ -102,7 +101,6 @@ def _bloque(
     accion_id: int | None,
     actividades: Sequence[Activity],
     por_id: Mapping[int, StrategicNode],
-    unidades: Mapping[int, tuple[str, str]],
 ) -> BloqueDeLaAccion:
     accion = por_id.get(accion_id) if accion_id is not None else None
     eje = _ancestro(accion, por_id, NodeKind.EJE)
@@ -111,22 +109,18 @@ def _bloque(
         eje="" if eje is None else eje.key,
         estrategia="" if estrategia is None else estrategia.key,
         titulo=SIN_ACCION if accion is None else f"{accion.key} · {accion.name}",
-        actividades=[
-            _renglon(cual, una, unidades) for cual, una in enumerate(actividades, start=1)
-        ],
+        actividades=[_renglon(cual, una) for cual, una in enumerate(actividades, start=1)],
     )
 
 
-def _renglon(
-    cual: int, actividad: Activity, unidades: Mapping[int, tuple[str, str]]
-) -> RenglonDeActividad:
+def _renglon(cual: int, actividad: Activity) -> RenglonDeActividad:
     incluidos = [mes for mes in actividad.monthly if mes.included]
     programado = sum((mes.target for mes in incluidos), start=Decimal(0))
     return RenglonDeActividad(
         numero=str(cual),
         denominacion=actividad.name,
         meses={mes.month: sin_la_escala_de_la_base(mes.target) for mes in incluidos},
-        unidad=_dicha_la_unidad(actividad.unit_id, programado, unidades),
+        unidad=actividad.unit or SIN_UNIDAD,
         programado=sin_la_escala_de_la_base(programado),
         monto=dicho_el_monto(actividad.requested_amount or Decimal(0)),
     )
@@ -134,15 +128,6 @@ def _renglon(
 
 def dicho_el_monto(monto: Decimal) -> str:
     return f"${monto:,.2f}"
-
-
-def _dicha_la_unidad(
-    unidad_id: int | None, programado: Decimal, unidades: Mapping[int, tuple[str, str]]
-) -> str:
-    if unidad_id is None or unidad_id not in unidades:
-        return SIN_UNIDAD
-    singular, plural = unidades[unidad_id]
-    return singular if programado == 1 else plural
 
 
 def _ancestro(

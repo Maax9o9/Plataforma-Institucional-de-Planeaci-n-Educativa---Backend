@@ -46,7 +46,7 @@ SIN_CAMBIO = LoQueNoSeMando.SIN_CAMBIO
 CAMPOS_QUE_EL_GUARDADO_PARCIAL_PUEDE_OMITIR = (
     "name",
     "node_id",
-    "unit_id",
+    "unit",
     "evaluation_method",
     "annual_target",
     "requested_amount",
@@ -128,7 +128,7 @@ class SaveActivityCommand:
     version: int | None = None
     name: str | LoQueNoSeMando = SIN_CAMBIO
     node_id: int | None | LoQueNoSeMando = SIN_CAMBIO
-    unit_id: int | None | LoQueNoSeMando = SIN_CAMBIO
+    unit: str | None | LoQueNoSeMando = SIN_CAMBIO
     evaluation_method: str | None | LoQueNoSeMando = SIN_CAMBIO
     annual_target: Decimal | None | LoQueNoSeMando = SIN_CAMBIO
     requested_amount: Decimal | None | LoQueNoSeMando = SIN_CAMBIO

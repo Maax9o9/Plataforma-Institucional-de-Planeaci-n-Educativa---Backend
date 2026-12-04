@@ -38,13 +38,11 @@ class ExportarPoaDelArea:
         poa_area_repository,
         area_repository,
         strategic_tree_repository,
-        unit_of_measure_repository,
         area_leadership,
     ) -> None:
         self.poa_areas = poa_area_repository
         self.areas = area_repository
         self.arbol = strategic_tree_repository
-        self.unidades = unit_of_measure_repository
         self.leadership = area_leadership
 
     async def execute(self, command: ExportarPoaDelAreaCommand) -> PoaParaImprimir:
@@ -64,7 +62,6 @@ class ExportarPoaDelArea:
             presentado=_ya_se_presento(poa_area),
             actividades=actividades,
             nodos=await self._el_arbol_de(actividades),
-            unidades=await self._las_unidades(),
         )
 
     async def _el_arbol_de(self, actividades: list[Activity]) -> list[StrategicNode]:
@@ -82,12 +79,6 @@ class ExportarPoaDelArea:
             for nodo in linaje:
                 nodos[nodo.id] = nodo
         return list(nodos.values())
-
-    async def _las_unidades(self) -> dict[int, tuple[str, str]]:
-        return {
-            unidad.id: (unidad.name, unidad.plural)
-            for unidad in await self.unidades.list(active_only=False)
-        }
 
     async def _quien_responde(self, area_id: int) -> str | None:
         return await self.leadership.person_in_charge(area_id)

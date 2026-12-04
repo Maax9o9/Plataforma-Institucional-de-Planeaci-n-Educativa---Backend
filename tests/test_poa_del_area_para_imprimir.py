@@ -17,8 +17,6 @@ from app.modules.poa_institucional.domain.impresion import (
     armar_el_poa_para_imprimir,
 )
 
-UNIDADES = {2: ("Informe", "Informes"), 3: ("Minuta", "Minutas")}
-
 
 def nodo(identificador: int, padre: int | None, nivel: NodeKind, clave: str, nombre: str):
     return StrategicNode(
@@ -52,7 +50,7 @@ def actividad(
     *,
     nodo_id: int | None = 5,
     nombre: str = "Equipar el laboratorio",
-    unidad: int | None = 2,
+    unidad: str | None = "Informes",
     meses: dict[int, str] | None = None,
     activa: bool = True,
     monto: str | None = None,
@@ -63,7 +61,7 @@ def actividad(
         poa_area_id=90,
         node_id=nodo_id,
         name=nombre,
-        unit_id=unidad,
+        unit=unidad,
         evaluation_method="Constancias",
         annual_target=Decimal(3),
         requested_amount=None if monto is None else Decimal(monto),
@@ -88,7 +86,6 @@ def armar(actividades, **extra):
         presentado=extra.pop("presentado", False),
         actividades=actividades,
         nodos=extra.pop("nodos", EL_ARBOL),
-        unidades=extra.pop("unidades", UNIDADES),
     )
 
 
@@ -187,19 +184,14 @@ class TestElCalendarioYLasMetas:
 
         assert impreso.bloques[0].actividades[0].programado == "3"
 
-    def test_la_unidad_va_en_singular_cuando_se_programa_una_sola(self):
-        impreso = armar([actividad(1, meses={3: "1"}, unidad=3)])
+    @pytest.mark.parametrize("meses", [{3: "1"}, {3: "1", 4: "1"}])
+    def test_la_unidad_sale_tal_como_la_escribio_el_area(self, meses):
+        impreso = armar([actividad(1, meses=meses, unidad="Minutas de seguimiento")])
 
-        assert impreso.bloques[0].actividades[0].unidad == "Minuta"
+        assert impreso.bloques[0].actividades[0].unidad == "Minutas de seguimiento"
 
-    def test_la_unidad_va_en_plural_cuando_se_programa_mas_de_una(self):
-        impreso = armar([actividad(1, meses={3: "1", 4: "1"}, unidad=3)])
-
-        assert impreso.bloques[0].actividades[0].unidad == "Minutas"
-
-    @pytest.mark.parametrize("unidad", [None, 404])
-    def test_sin_unidad_de_medida_lo_dice(self, unidad):
-        impreso = armar([actividad(1, unidad=unidad)])
+    def test_sin_unidad_de_medida_lo_dice(self):
+        impreso = armar([actividad(1, unidad=None)])
 
         assert impreso.bloques[0].actividades[0].unidad == SIN_UNIDAD
 

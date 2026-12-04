@@ -133,7 +133,7 @@ async def _actividad_completa(tablero: Tablero, poa_area, **campos):
             poa_area_id=poa_area.id,
             name="Impartir el taller de titulación",
             node_id=await _nodo(tablero),
-            unit_id=await tablero.nueva_unidad(),
+            unit="Listas de asistencia",
             evaluation_method="Lista de asistencia",
             annual_target=sum(DOCE_METAS_DESIGUALES_QUE_SUMAN_24),
             monthly=[

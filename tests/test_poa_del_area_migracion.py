@@ -34,6 +34,10 @@ REVISION_DE_ARRIBA = "0041_apertura_del_poa_inst"
 # tabla recien creada no tendria esa columna y el esquema ya no seria el mismo.
 REVISION_DEL_MONTO = "0044_monto_de_la_actividad"
 
+# La 0045 cambia `unidad_medida_id` por el texto `unidad_medida`. Igual que con
+# el monto, se baja antes de bajar la 0040 y se vuelve a subir al final.
+REVISION_DE_LA_UNIDAD = "0045_unidad_de_medida_libre"
+
 TABLAS = ("poa_inst_areas", "poa_inst_actividades", "poa_inst_programacion_mensual")
 
 COLUMNAS = {
@@ -50,7 +54,7 @@ COLUMNAS = {
         "poa_area_id": ("integer", False, None),
         "nodo_id": ("integer", True, None),
         "denominacion": ("text", False, None),
-        "unidad_medida_id": ("integer", True, None),
+        "unidad_medida": ("character varying(100)", True, None),
         "metodo_evaluacion": ("text", True, None),
         "meta_anual": ("numeric(18,4)", True, None),
         "monto_solicitado": ("numeric(16,2)", True, None),
@@ -77,9 +81,6 @@ LLAVES_FORANEAS = {
     "fk_poa_inst_actividad_nodo": (
         "FOREIGN KEY (nodo_id) REFERENCES nodos_estrategicos(id) ON DELETE RESTRICT"
     ),
-    "fk_poa_inst_actividad_unidad_medida": (
-        "FOREIGN KEY (unidad_medida_id) REFERENCES unidades_medida(id) ON DELETE RESTRICT"
-    ),
     "fk_poa_inst_programacion_actividad": (
         "FOREIGN KEY (actividad_id) REFERENCES poa_inst_actividades(id) ON DELETE RESTRICT"
     ),
@@ -94,8 +95,8 @@ RESTRICCIONES = {
     "poa_inst_actividades_pkey": "p",
     "fk_poa_inst_actividad_poa_area": "f",
     "fk_poa_inst_actividad_nodo": "f",
-    "fk_poa_inst_actividad_unidad_medida": "f",
     "chk_poa_inst_actividad_meta_anual_no_negativa": "c",
+    "ck_poa_inst_actividad_unidad_medida_no_vacia": "c",
     "ck_poa_inst_actividad_monto_no_negativo": "c",
     "poa_inst_programacion_mensual_pkey": "p",
     "fk_poa_inst_programacion_actividad": "f",
@@ -110,7 +111,6 @@ PADRE_DE = {
     "fk_poa_inst_area_area": ("areas", "area"),
     "fk_poa_inst_actividad_poa_area": ("poa_inst_areas", "poa_area"),
     "fk_poa_inst_actividad_nodo": ("nodos_estrategicos", "nodo"),
-    "fk_poa_inst_actividad_unidad_medida": ("unidades_medida", "unidad"),
     "fk_poa_inst_programacion_actividad": ("poa_inst_actividades", "actividad"),
 }
 
@@ -205,16 +205,6 @@ async def _area(conexion: AsyncConnection) -> int:
     return await _insertar(conexion, "areas", nombre=f"Area de prueba {uuid4().hex}")
 
 
-async def _unidad(conexion: AsyncConnection) -> int:
-    return await _insertar(
-        conexion,
-        "unidades_medida",
-        clave=f"prueba-{uuid4().hex[:20]}",
-        nombre="Unidad de prueba",
-        plural="Unidades de prueba",
-    )
-
-
 async def _nodo(conexion: AsyncConnection) -> int:
     instrumento = await _insertar(
         conexion, "instrumentos", nombre=f"Instrumento de prueba {uuid4().hex[:20]}"
@@ -275,18 +265,16 @@ async def _programar(
 async def cadena(conexion):
     ejercicio = await _ejercicio(conexion)
     area = await _area(conexion)
-    unidad = await _unidad(conexion)
     nodo = await _nodo(conexion)
     poa_area = await _poa_area(conexion, ejercicio, area)
     actividad = await _actividad(
-        conexion, poa_area, nodo_id=nodo, unidad_medida_id=unidad, meta_anual=Decimal(10)
+        conexion, poa_area, nodo_id=nodo, unidad_medida="Informes", meta_anual=Decimal(10)
     )
     await _programar(conexion, actividad, 1, Decimal(10), True)
     await _programar(conexion, actividad, 2, Decimal(0), False)
     return {
         "ejercicio": ejercicio,
         "area": area,
-        "unidad": unidad,
         "nodo": nodo,
         "poa_area": poa_area,
         "actividad": actividad,
@@ -624,14 +612,14 @@ async def test_un_borrador_incompleto_se_guarda_con_solo_su_nombre(conexion):
     fila = (
         await conexion.execute(
             text(
-                "SELECT nodo_id, unidad_medida_id, metodo_evaluacion, meta_anual, version, activo "
+                "SELECT nodo_id, unidad_medida, metodo_evaluacion, meta_anual, version, activo "
                 "FROM poa_inst_actividades WHERE id = :id"
             ),
             {"id": actividad},
         )
     ).one()
 
-    assert (fila.nodo_id, fila.unidad_medida_id, fila.metodo_evaluacion, fila.meta_anual) == (
+    assert (fila.nodo_id, fila.unidad_medida, fila.metodo_evaluacion, fila.meta_anual) == (
         None,
         None,
         None,
@@ -644,13 +632,12 @@ async def test_un_borrador_incompleto_se_guarda_con_solo_su_nombre(conexion):
 async def test_un_poa_de_area_admite_varias_actividades_del_mismo_nodo_y_la_misma_unidad(conexion):
     poa_area = await _poa_area(conexion)
     nodo = await _nodo(conexion)
-    unidad = await _unidad(conexion)
 
     primera = await _actividad(
-        conexion, poa_area, denominacion="Primera", nodo_id=nodo, unidad_medida_id=unidad
+        conexion, poa_area, denominacion="Primera", nodo_id=nodo, unidad_medida="Informes"
     )
     segunda = await _actividad(
-        conexion, poa_area, denominacion="Segunda", nodo_id=nodo, unidad_medida_id=unidad
+        conexion, poa_area, denominacion="Segunda", nodo_id=nodo, unidad_medida="Informes"
     )
 
     assert primera != segunda
@@ -662,7 +649,7 @@ async def test_las_tablas_declaran_estas_restricciones_y_ninguna_mas(conexion):
     assert {nombre: tipo for nombre, (tipo, _) in restricciones.items()} == RESTRICCIONES
 
 
-async def test_las_llaves_foraneas_son_las_seis_y_todas_son_restrict(conexion):
+async def test_las_llaves_foraneas_son_las_cinco_y_todas_son_restrict(conexion):
     foraneas = {
         nombre: definicion
         for nombre, (tipo, definicion) in (await _restricciones(conexion)).items()
@@ -730,6 +717,7 @@ async def test_la_0040_no_se_baja_llevandose_lo_que_cuelga_de_sus_tablas(conexio
 async def test_la_0040_se_sube_otra_vez_tras_bajarla_y_deja_el_mismo_esquema(conexion):
     columnas = await _esquema(conexion)
     restricciones = await _restricciones(conexion)
+    await _correr(conexion, REVISION_DE_LA_UNIDAD, "downgrade")
     await _correr(conexion, REVISION_DEL_MONTO, "downgrade")
     await _bajar_la_de_arriba(conexion)
     await _bajar_la_0040(conexion)
@@ -738,6 +726,7 @@ async def test_la_0040_se_sube_otra_vez_tras_bajarla_y_deja_el_mismo_esquema(con
 
     await _subir_la_0040(conexion)
     await _correr(conexion, REVISION_DEL_MONTO, "upgrade")
+    await _correr(conexion, REVISION_DE_LA_UNIDAD, "upgrade")
 
     assert await _esquema(conexion) == columnas == COLUMNAS
     assert await _restricciones(conexion) == restricciones

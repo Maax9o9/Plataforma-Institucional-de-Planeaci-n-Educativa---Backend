@@ -36,7 +36,7 @@ VersionSobreLaQueSeEdita = Annotated[int, Field(ge=1, le=MAYOR_ENTERO_DE_LA_BASE
 ATRIBUTO_DEL_DOMINIO = {
     "denominacion": "name",
     "nodo_id": "node_id",
-    "unidad_medida_id": "unit_id",
+    "unidad_medida": "unit",
     "metodo_evaluacion": "evaluation_method",
     "meta_anual": "annual_target",
     "monto_solicitado": "requested_amount",
@@ -78,7 +78,7 @@ class ActividadRequest(BaseModel):
 
     denominacion: str | None = _que_el_esquema_tampoco_admita_nulo()
     nodo_id: IdDeLaBase | None = None
-    unidad_medida_id: IdDeLaBase | None = None
+    unidad_medida: str | None = None
     metodo_evaluacion: str | None = None
     meta_anual: NonNegativeInstitutionalDecimal | None = None
     monto_solicitado: NonNegativeInstitutionalAmount | None = None
@@ -203,7 +203,7 @@ class ActividadRespuesta(BaseModel):
     version: int
     nodo_id: int | None
     denominacion: str
-    unidad_medida_id: int | None
+    unidad_medida: str | None
     metodo_evaluacion: str | None
     meta_anual: Decimal | None
     monto_solicitado: Decimal | None
@@ -227,7 +227,7 @@ class ActividadRespuesta(BaseModel):
             version=activity.version,
             nodo_id=activity.node_id,
             denominacion=activity.name,
-            unidad_medida_id=activity.unit_id,
+            unidad_medida=activity.unit,
             metodo_evaluacion=activity.evaluation_method,
             meta_anual=activity.annual_target,
             monto_solicitado=activity.requested_amount,

@@ -37,7 +37,6 @@ _UNICA_DEL_NUMERO_DE_APERTURA = "uq_poa_inst_apertura_poa_area_numero"
 _FORANEA_DEL_AREA = "fk_poa_inst_area_area"
 _FORANEA_DEL_POA_DEL_AREA = "fk_poa_inst_actividad_poa_area"
 _FORANEA_DEL_NODO = "fk_poa_inst_actividad_nodo"
-_FORANEA_DE_LA_UNIDAD = "fk_poa_inst_actividad_unidad_medida"
 
 
 def _poa_area_a_dominio(model: PoaAreaModel) -> PoaArea:
@@ -78,7 +77,7 @@ def _actividad_a_dominio(
         poa_area_id=model.poa_area_id,
         node_id=model.nodo_id,
         name=model.denominacion,
-        unit_id=model.unidad_medida_id,
+        unit=model.unidad_medida,
         evaluation_method=model.metodo_evaluacion,
         annual_target=model.meta_anual,
         requested_amount=model.monto_solicitado,
@@ -106,8 +105,6 @@ def _error_de_la_actividad(exc: IntegrityError) -> NoReturn:
         raise ValidationError(
             "La acción del PIDE a la que responde la actividad no existe."
         ) from exc
-    if viola_la_restriccion(exc, _FORANEA_DE_LA_UNIDAD):
-        raise ValidationError("La unidad de medida no existe.") from exc
     raise exc
 
 
@@ -298,7 +295,7 @@ class SqlAlchemyPoaAreaRepository:
                 poa_area_id=activity.poa_area_id,
                 nodo_id=activity.node_id,
                 denominacion=activity.name,
-                unidad_medida_id=activity.unit_id,
+                unidad_medida=activity.unit,
                 metodo_evaluacion=activity.evaluation_method,
                 meta_anual=activity.annual_target,
                 monto_solicitado=activity.requested_amount,
@@ -333,7 +330,7 @@ class SqlAlchemyPoaAreaRepository:
                         .values(
                             nodo_id=activity.node_id,
                             denominacion=activity.name,
-                            unidad_medida_id=activity.unit_id,
+                            unidad_medida=activity.unit,
                             metodo_evaluacion=activity.evaluation_method,
                             meta_anual=activity.annual_target,
                             monto_solicitado=activity.requested_amount,
