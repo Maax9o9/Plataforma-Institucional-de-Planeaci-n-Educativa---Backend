@@ -45,6 +45,14 @@ async def _escalar(conexion: AsyncConnection, sql: str, **parametros) -> int:
 
 
 async def sembrar_las_areas(conexion: AsyncConnection) -> int:
+    """Da de alta las áreas de la semilla que todavía no existen.
+
+    Un área que ya está, por su código o por su nombre, se deja como está: una
+    vez sembradas, las áreas se administran desde la plataforma, y ahí se
+    renombran o se desactivan. Si la siembra las reconociera sólo por el nombre,
+    un área renombrada chocaría con su propio código y el despliegue se
+    detendría antes de levantar la API.
+    """
     declaradas = json.loads(SEMILLA_DE_LAS_AREAS.read_text(encoding="utf-8"))["areas"]
     for area in declaradas:
         await conexion.execute(
@@ -52,10 +60,7 @@ async def sembrar_las_areas(conexion: AsyncConnection) -> int:
                 """
                 INSERT INTO areas (codigo, nombre, tipo, activo)
                 VALUES (:codigo, :nombre, :tipo, TRUE)
-                ON CONFLICT (nombre) DO UPDATE SET
-                    codigo = EXCLUDED.codigo,
-                    tipo = EXCLUDED.tipo,
-                    activo = TRUE
+                ON CONFLICT DO NOTHING
                 """
             ),
             area,

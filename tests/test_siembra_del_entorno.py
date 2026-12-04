@@ -140,3 +140,39 @@ async def test_la_cuenta_sembrada_entra_y_es_de_planeacion(ajustes, base_vacia):
 
     assert verify_password(CONTRASENA, guardado[0]) is True
     assert guardado[1] == 1
+
+
+async def test_un_area_renombrada_o_desactivada_en_la_plataforma_se_respeta(
+    ajustes, base_vacia
+):
+    await sembrar(ajustes, ANIO, "siembra@upchiapas.edu.mx", CONTRASENA)
+    async with base_vacia.begin() as conexion:
+        original = (
+            await conexion.execute(
+                text("SELECT nombre FROM areas WHERE codigo = 'DIR-002'")
+            )
+        ).scalar_one()
+        await conexion.execute(
+            text(
+                "UPDATE areas SET nombre = 'Unidad Jurídica', activo = FALSE "
+                "WHERE codigo = 'DIR-002'"
+            )
+        )
+    try:
+        await sembrar(ajustes, ANIO, "siembra@upchiapas.edu.mx", CONTRASENA)
+
+        assert await _una(
+            base_vacia, "SELECT nombre FROM areas WHERE codigo = 'DIR-002'"
+        ) == "Unidad Jurídica"
+        assert await _una(
+            base_vacia, "SELECT activo FROM areas WHERE codigo = 'DIR-002'"
+        ) is False
+        assert await _una(
+            base_vacia, "SELECT COUNT(*) FROM areas WHERE nombre = :nombre", nombre=original
+        ) == 0
+    finally:
+        async with base_vacia.begin() as conexion:
+            await conexion.execute(
+                text("UPDATE areas SET nombre = :nombre, activo = TRUE WHERE codigo = 'DIR-002'"),
+                {"nombre": original},
+            )
