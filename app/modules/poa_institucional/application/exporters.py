@@ -105,6 +105,17 @@ def _estilos():
         "firma": ParagraphStyle(
             "firma", parent=base, fontSize=7.5, leading=11, alignment=TA_CENTER
         ),
+        "rotulo": ParagraphStyle(
+            "rotulo",
+            parent=base,
+            fontSize=7,
+            leading=9,
+            alignment=TA_CENTER,
+            fontName="Helvetica-Bold",
+        ),
+        "dato": ParagraphStyle(
+            "dato", parent=base, fontSize=7, leading=9, alignment=TA_CENTER
+        ),
     }
 
 
@@ -125,27 +136,42 @@ def _el_cuerpo(documento, impreso: PoaParaImprimir):
 
 
 def _la_ficha_del_area(documento, impreso: PoaParaImprimir, estilos):
+    """Los nombres largos (un área de varias palabras) parten renglón dentro de su
+    recuadro y guardan aire con la orilla por los cuatro lados, para que el texto
+    nunca quede pegado a la línea."""
     from reportlab.lib import colors
-    from reportlab.platypus import Table, TableStyle
+    from reportlab.platypus import Paragraph, Table, TableStyle
 
     etiqueta = documento.width * 0.18
     valor = documento.width * 0.32
+
+    def rotulo(texto: str):
+        return Paragraph(escape(texto), estilos["rotulo"])
+
+    def dato(texto: str):
+        return Paragraph(escape(texto), estilos["dato"])
+
     datos = [
-        ["Área:", impreso.area, "Responsable:", impreso.responsable],
-        ["Fecha de elaboración", _en_letra(impreso), "Año:", str(impreso.anio)],
+        [rotulo("Área:"), dato(impreso.area), rotulo("Responsable:"), dato(impreso.responsable)],
+        [
+            rotulo("Fecha de elaboración"),
+            dato(_en_letra(impreso)),
+            rotulo("Año:"),
+            dato(str(impreso.anio)),
+        ],
     ]
-    tabla = Table(datos, colWidths=[etiqueta, valor, etiqueta, valor], rowHeights=[22, 22])
+    tabla = Table(datos, colWidths=[etiqueta, valor, etiqueta, valor])
     tabla.setStyle(
         TableStyle(
             [
                 ("GRID", (0, 0), (-1, -1), 0.5, colors.HexColor("#495057")),
                 ("BACKGROUND", (0, 0), (0, -1), colors.HexColor("#d9d9d9")),
                 ("BACKGROUND", (2, 0), (2, -1), colors.HexColor("#d9d9d9")),
-                ("ALIGN", (0, 0), (-1, -1), "CENTER"),
                 ("VALIGN", (0, 0), (-1, -1), "MIDDLE"),
-                ("FONTSIZE", (0, 0), (-1, -1), 7),
-                ("FONTNAME", (0, 0), (0, -1), "Helvetica-Bold"),
-                ("FONTNAME", (2, 0), (2, -1), "Helvetica-Bold"),
+                ("LEFTPADDING", (0, 0), (-1, -1), 8),
+                ("RIGHTPADDING", (0, 0), (-1, -1), 8),
+                ("TOPPADDING", (0, 0), (-1, -1), 6),
+                ("BOTTOMPADDING", (0, 0), (-1, -1), 7),
             ]
         )
     )
@@ -293,12 +319,18 @@ def _las_firmas(documento, impreso: PoaParaImprimir, estilos):
             Paragraph("", estilos["firma"]),
         ],
     ]
-    tabla = Table(datos, colWidths=[mitad, mitad], rowHeights=[16, 44, 14])
+    # El renglón del área crece con su nombre: si parte en dos líneas empuja la
+    # tabla hacia abajo en vez de encimarse sobre el nombre del responsable.
+    tabla = Table(datos, colWidths=[mitad, mitad], rowHeights=[16, 44, None])
     tabla.setStyle(
         TableStyle(
             [
                 ("VALIGN", (0, 0), (-1, 0), "TOP"),
-                ("VALIGN", (0, 1), (-1, -1), "BOTTOM"),
+                ("VALIGN", (0, 1), (-1, 1), "BOTTOM"),
+                ("VALIGN", (0, 2), (-1, 2), "TOP"),
+                ("LEFTPADDING", (0, 0), (-1, -1), 24),
+                ("RIGHTPADDING", (0, 0), (-1, -1), 24),
+                ("TOPPADDING", (0, 2), (-1, 2), 4),
             ]
         )
     )
